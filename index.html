@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InfoTécnica - Serviços de Caminhões e Ônibus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        dark: '#1D2129',
+                        light: '#F2F3F5',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark min-h-screen">
+    <!-- Cabeçalho -->
+    <header class="bg-primary text-white shadow-md">
+        <div class="container mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center">
+            <div class="flex items-center gap-3 mb-3 md:mb-0">
+                <i class="fa fa-truck text-2xl"></i>
+                <h1 class="text-xl font-bold">InfoTécnica Veicular</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <span id="status-conexao" class="text-sm flex items-center gap-1">
+                    <span class="inline-block w-2 h-2 rounded-full bg-green-400"></span> Online
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Barra de Pesquisa -->
+    <section class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="container mx-auto px-4 py-4">
+            <div class="relative">
+                <input 
+                    type="text" 
+                    id="campo-pesquisa" 
+                    placeholder="Busque por modelo, sistema, serviço ou peça (ex: freio, motor, transmissão, Volks 24-250)" 
+                    class="w-full px-4 py-3 pl-10 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                >
+                <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                <button 
+                    id="botao-pesquisa" 
+                    class="absolute right-2 top-1/2 -translate-y-1/2 bg-primary text-white px-4 py-2 rounded-md hover:bg-primary/90 transition-colors"
+                >
+                    Pesquisar
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Conteúdo Principal -->
+    <main class="container mx-auto px-4 py-6">
+        <!-- Abas de Navegação -->
+        <div class="flex border-b border-gray-200 mb-6 overflow-x-auto scrollbar-hide">
+            <button class="aba-ativa px-4 py-3 font-medium border-b-2 border-primary text-primary" data-aba="resultados">
+                Resultados da Busca
+            </button>
+            <button class="px-4 py-3 font-medium text-gray-500 hover:text-primary transition-colors" data-aba="salvos">
+                <span id="contador-salvos">(0)</span> Dados Salvos
+            </button>
+            <button class="px-4 py-3 font-medium text-gray-500 hover:text-primary transition-colors" data-aba="categorias">
+                Categorias
+            </button>
+        </div>
+
+        <!-- Aba: Resultados da Busca -->
+        <div id="conteudo-resultados" class="aba-conteudo">
+            <div id="estado-inicial" class="text-center py-12 text-gray-500">
+                <i class="fa fa-search text-4xl mb-3 text-gray-300"></i>
+                <p>Digite um termo na barra de pesquisa para consultar informações técnicas</p>
+                <p class="text-sm mt-2">Exemplos: sistema de arrefecimento, especificações de motor, procedimento de troca de embreagem</p>
+            </div>
+
+            <div id="carregamento" class="hidden text-center py-12">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-4"></div>
+                <p>Buscando informações técnicas confiáveis...</p>
+            </div>
+
+            <div id="sem-resultados" class="hidden text-center py-12 text-gray-500">
+                <i class="fa fa-exclamation-circle text-4xl mb-3 text-gray-300"></i>
+                <p>Não foram encontradas informações para sua busca</p>
+                <p class="text-sm mt-2">Tente termos mais específicos ou verifique a grafia</p>
+            </div>
+
+            <div id="lista-resultados" class="hidden space-y-4">
+                <!-- Resultados serão inseridos aqui via JS -->
+            </div>
+        </div>
+
+        <!-- Aba: Dados Salvos -->
+        <div id="conteudo-salvos" class="aba-conteudo hidden">
+            <div id="lista-salvos" class="space-y-4">
+                <div class="text-center py-12 text-gray-500" id="vazio-salvos">
+                    <i class="fa fa-bookmark-o text-4xl mb-3 text-gray-300"></i>
+                    <p>Nenhuma informação salva ainda</p>
+                    <p class="text-sm mt-2">Clique em "Salvar" nos resultados da busca para armazenar dados para consulta offline</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aba: Categorias -->
+        <div id="conteudo-categorias" class="aba-conteudo hidden">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer categoria-item" data-categoria="motores">
+                    <i class="fa fa-cog text-2xl text-primary mb-2"></i>
+                    <h3 class="font-bold text-lg mb-1">Motores</h3>
+                    <p class="text-sm text-gray-600">Especificações, manutenção, diagnóstico e reparo</p>
+                </div>
+                <div class="bg-white p-5 rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer categoria-item" data-categoria="freios">
+                    <i class="fa fa-stop-circle-o text-2xl text-primary mb-2"></i>
+                    <h3 class="font-bold text-lg mb-1">Sistemas de Freios</h3>
+                    <p class="text-sm text-gray-600">Freios a ar, hidráulicos, ABS, manutenção e regulagens</p>
+                </div>
+                <div class="bg-white p-5 rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer categoria-item" data-categoria="transmissao">
+                    <i class="fa fa-exchange text-2xl text-primary mb-2"></i>
+                    <h3 class="font-bold text-lg mb-1">Transmissão</h3>
+                    <p class="text-sm text-gray-600">Câmbios, embreagens, diferenciais e eixos</p>
+                </div>
+                <div class="bg-white p-5 rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer categoria-item" data-categoria="eletrica">
+                    <i class="fa fa-bolt text-2xl text-primary mb-2"></i>
+                    <h3 class="font-bold text-lg mb-1">Sistema Elétrico</h3>
+                    <p class="text-sm text-gray-600">Baterias, alternadores, injeção eletrônica, chicotes</p>
+                </div>
+                <div class="bg-white p-5 rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer categoria-item" data-categoria="suspensao">
+                    <i class="fa fa-ellipsis-v text-2xl text-primary mb-2"></i>
+                    <h3 class="font-bold text-lg mb-1">Suspensão e Eixos</h3>
+                    <p class="text-sm text-gray-600">Molas, amortecedores, cubos, rolamentos</p>
+                </div>
+                <div class="bg-white p-5 rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer categoria-item" data-categoria="manutencao">
+                    <i class="fa fa-wrench text-2xl text-primary mb-2"></i>
+                    <h3 class="font-bold text-lg mb-1">Manutenção Preventiva</h3>
+                    <p class="text-sm text-gray-600">Planos de revisão, trocas de fluídos, intervalos</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal de Detalhes -->
+    <div id="modal-detalhes" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div class="p-5 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
+                <h3 id="modal-titulo" class="font-bold text-xl"></h3>
+                <button id="fechar-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="modal-conteudo" class="p-5"></div>
+            <div class="p-5 border-t border-gray-200 flex justify-end">
+                <button id="salvar-modal" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary/90 transition-colors">
+                    <i class="fa fa-bookmark-o mr-2"></i> Salvar para consulta offline
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rodapé -->
+    <footer class="bg-white border-t border-gray-200 mt-12 py-6">
+        <div class="container mx-auto px-4 text-center text-gray-500 text-sm">
+            <p>InfoTécnica Veicular - Informações técnicas confiáveis para caminhões e ônibus</p>
+            <p class="mt-1">Dados armazenados localmente no seu dispositivo - funciona sem internet após consulta</p>
+        </div>
+    </footer>
+
+    <!-- Script Principal -->
+    <script>
+        // Dados técnicos de exemplo (podem ser expandidos ou conectados a API)
+        const baseDadosTecnicos = [
+            {
+                id: 1,
+                titulo: "Sistema de Freios a Ar - Princípio de Funcionamento",
+                categoria: "freios",
+                veiculo: "Caminhões e Ônibus",
+                descricao: "O sistema de freios a ar é o padrão em veículos pesados por oferecer segurança e força de frenagem adequada. Funciona com ar comprimido armazenado em reservatórios, acionado por válvulas de controle.",
+                conteudo: `
+                    <h4 class="font-bold mb-2">Componentes Principais:</h4>
+                    <ul class="list-disc pl-5 mb-4 space-y-1">
+                        <li>Compressor de ar: gera e comprime o ar do sistema</li>
+                        <li>Reservatórios: armazenam ar comprimido (mínimo 2 sistemas independentes)</li>
+                        <li>Secador de ar: remove umidade para evitar corrosão</li>
+                        <li>Válvula de pedal: controla a passagem de ar para os freios</li>
+                        <li>Cilindros de freio: convertem pressão de ar em força mecânica</li>
+                        <li>Regulador de pressão: mantém pressão entre 6 e 8 bar</li>
+                    </ul>
+                    
+                    <h4 class="font-bold mb-2">Procedimento de Manutenção:</h4>
+                    <ul class="list-disc pl-5 mb-4 space-y-1">
+                        <li>Esvaziar reservatórios diariamente para remover água e óleo</li>
+                        <li>Verificar vazamentos (não deve haver queda maior que 0,5 bar/min)</li>
+                        <li>Checar regulagem das folgas das lonas/sapatas</li>
+                        <li>Substituir filtros e secador conforme plano de manutenção</li>
+                    </ul>
+                    
+                    <h4 class="font-bold mb-2">Diagnóstico Rápido:</h4>
+                    <p class="mb-2">Se a pressão demorar mais de 4 minutos para chegar ao máximo, verifique compressor ou vazamentos. Se os freios travam, verifique válvulas de liberação ou obstruções nas mangueiras.</p>
+                `,
+                fonte: "Manuais de fabricação - ABNT NBR 14038",
+                palavrasChave: "freio ar, caminhão, ônibus, manutenção freios, sistema frenagem"
+            },
+            {
+                id: 2,
+                titulo: "Especificações Motor Cummins ISB 6.7L",
+                categoria: "motores",
+                veiculo: "Diversos modelos de caminhões médios e ônibus",
+                descricao: "Motor 6 cilindros em linha, turboalimentado e intercooler, usado amplamente em veículos comerciais. Conhecido por durabilidade e eficiência.",
+                conteudo: `
+                    <h4 class="font-bold mb-2">Dados Técnicos:</h4>
+                    <ul class="list-disc pl-5 mb-4 space-y-1">
+                        <li>Cilindrada: 6.700 cm³</li>
+                        <li>Potência: 185 a 300 cv @ 2.500 rpm</li>
+                        <li>Torque: 700 a 1.100 Nm @ 1.200-1.600 rpm</li>
+                        <li>Taxa de compressão: 17,3:1</li>
+                        <li>Ordem de ignição: 1-5-3-6-2-4</li>
+                        <li>Peso seco: ~520 kg</li>
+                    </ul>
+                    
+                    <h4 class="font-bold mb-2">Especificações de Serviço:</h4>
+                    <ul class="list-disc pl-5 mb-4 space-y-1">
+                        <li>Óleo do motor: 18 litros com filtro (SAE 15W-40 API CJ-4)</li>
+                        <li>Troca de óleo: até 40.000 km ou 500 horas</li>
+                        <li>Correia dentada: substituir a cada 150.000 km</li>
+                        <li>Folga de válvulas: admissão 0,38 mm / escape 0,64 mm (motor frio)</li>
+                    </ul>
+                    
+                    <h4 class="font-bold mb-2">Pontos Críticos:</h4>
+                    <p class="mb-2">Sistema de arrefecimento requer atenção especial - usar aditivo específico Cummins. Problemas comuns em bomba d'água e sensor de pressão de óleo.</p>
+                `,
+                fonte: "Manual de Serviço Cummins ISB - Edição 2024",
+                palavrasChave: "motor cummins, ISB 6.7, caminhão, ônibus, especificações motor"
+            },
+            {
+                id: 3,
+                titulo: "Sistema de Injeção Eletrônica Common Rail",
+                categoria: "eletrica",
+                veiculo: "Veículos pesados modernos (após 2005)",
+                descricao: "Sistema de injeção de combustível de alta pressão que melhora desempenho, reduz consumo e emissões. Controlado eletronicamente em tempo real.",
+                conteudo: `
+                    <h4 class="font-bold mb-2">Características Principais:</h4>
+                    <ul class="list-disc pl-5 mb-4 space-y-1">
+                        <li>Pressão de trabalho: até 1.800 bar</li>
+                        <li>Injeções múltiplas por ciclo (pré, principal, pós-injeção)</li>
+                        <li>Controle eletrônico total por ECU</li>
+                        <li>Sensores: pressão do trilho, temperatura, posição do acelerador</li>
+                    </ul>
+                    
+                    <h4 class="font-bold mb-2">Procedimentos de Diagnóstico:</h4>
+                    <ul class="list-disc pl-5 mb-4 space-y-1">
+                        <li>Leitura de códigos de falha via scanner específico</li>
+                        <li>Verificação de pressão real x desejada</li>
+                        <li>Teste de retorno de combustível dos bicos injetores</li>
+                        <li>Checagem de chicotes e conectores (vida útil reduzida por vibração)</li>
+                    </ul>
+                    
+                    <h4 class="font-bold mb-2">Cuidados Essenciais:</h4>
+                    <p class="mb-2">Impurezas no combustível são a principal causa de falhas - trocar filtros rigorosamente. Nunca abrir sistema sob pressão. Bicos injetores requerem calibragem profissional.</p>
+                `,
+                fonte: "Bosch - Manual Técnico Common Rail para Veículos Pesados",
+                palavrasChave: "injeção eletrônica, common rail, sistema combustível, diagnóstico eletrônico"
+            },
+            {
+                id: 4,
+                titulo: "Troca de Embreagem - Caminhões Leves e Médios",
+                categoria: "transmissao",
+                veiculo: "Caminhões de até 15 toneladas",
+                descricao: "Procedimento que requer atenção ao alinhamento, regulagem e especificações corretas do conjunto. Uma instalação incorreta reduz vida útil em até 70%.",
+                conteudo: `
+                    <h4 class="font-bold mb-2">Especificações Técnicas:</h4>
+                    <ul class="list-disc pl-5 mb-4 space-y-1">
+                        <li>Diâmetro comum: 350mm ou 380mm</li>
+                        <li>Torque de aperto dos parafusos do volante: 45-55 Nm</li>
+                        <li>Curso de acionamento: 120-140 mm</li>
+                        <li>Folga livre do pedal: 30-40 mm</li>
+                    </ul>
+                    
+                    <h4 class="font-bold mb-2">Passos Principais:</h4>
+                    <ol class="list-decimal pl-5 mb-4 space-y-1">
+                        <li>Desconectar bateria e componentes ao redor da caixa de câmbio</li>
+                        <li>Suportar motor e caixa antes de remover suportes</li>
+                        <li>Verificar plano de usinagem do volante (desgaste máximo 0,5mm)</li>
+                        <li>Alinhar disco com ferramenta específica antes de apertar prato</li>
+                        <li>Regular sistema de acionamento (cabos ou hidráulico)</li>
+                    </ol>
+                    
+                    <h4 class="font-bold mb-2">Falhas Comuns:</h4>
+                    <p class="mb-2">Desalinhamento causa vibração e desgaste irregular. Regulagem incorreta provoca patinação ou dificuldade de engate. Sempre substituir rolamento de impulso junto com o conjunto.</p>
+                `,
+                fonte: "Sachs - Guia de Serviço Embreagens Veículos Pesados",
+                palavrasChave: "embreagem, troca embreagem, caminhão, transmissão, manutenção câmbio"
+            }
+        ];
+
+        // Elementos DOM
+        const abaBotoes = document.querySelectorAll('[data-aba]');
+        const abaConteudos = document.querySelectorAll('.aba-conteudo');
+        const campoPesquisa = document.getElementById('campo-pesquisa');
+        const botaoPesquisa = document.getElementById('botao-pesquisa');
+        const estadoInicial = document.getElementById('estado-inicial');
+        const carregamento = document.getElementById('carregamento');
+        const semResultados = document.getElementById('sem-resultados');
+        const listaResultados = document.getElementById('lista-resultados');
+        const listaSalvos = document.getElementById('lista-salvos');
+        const contadorSalvos = document.getElementById('contador-salvos');
+        const modalDetalhes = document.getElementById('modal-detalhes');
+        const modalTitulo = document.getElementById('modal-titulo');
+        const modalConteudo = document.getElementById('modal-conteudo');
+        const fecharModal = document.getElementById('fechar-modal');
+        const salvarModal = document.getElementById('salvar-modal');
+        const categoriaItens = document.querySelectorAll('.categoria-item');
+        const statusConexao = document.getElementById('status-conexao');
+
+        // Verificar status de conexão
+        window.addEventListener('online', () => {
+            statusConexao.innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-green-400"></span> Online';
+        });
+        window.addEventListener('offline', () => {
+            statusConexao.innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-amber-400"></span> Offline';
+        });
+
+        // Controle de Abas
+        abaBotoes.forEac
